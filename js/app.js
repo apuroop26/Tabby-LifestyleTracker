@@ -1,0 +1,559 @@
+/* ==========================================================================
+   Tabby — Application Shell, Router, Navigation, Toasts & Modals
+   ========================================================================== */
+
+(function () {
+  const { icon, escapeHtml } = window.TabbyUI;
+  const Store = window.TabbyStore;
+  const Charts = window.TabbyCharts;
+
+  const NAV_ITEMS = [
+    { id: 'home', label: 'Home', icon: 'home' },
+    { id: 'habits', label: 'Habits', icon: 'habits' },
+    { id: 'add-habit', label: 'Add Habit', icon: 'add', isAdd: true },
+    { id: 'calendar', label: 'Calendar', icon: 'calendar' },
+    { id: 'insights', label: 'Insights', icon: 'insights' }
+  ];
+
+  let currentRoute = 'home';
+  let routeParam = null;
+
+  const mainEl = document.getElementById('main-content');
+  const sideNavEl = document.getElementById('side-nav');
+  const mobileNavEl = document.getElementById('mobile-nav');
+  const sidebarProgressEl = document.getElementById('sidebar-progress-card');
+  const sidebarAccountEl = document.getElementById('sidebar-account-slot');
+  const mobileAuthBtn = document.getElementById('mobile-auth-btn');
+  const toastContainer = document.getElementById('toast-container');
+  const modalBackdrop = document.getElementById('modal-backdrop');
+  const modalTitle = document.getElementById('modal-title');
+  const modalBody = document.getElementById('modal-body');
+  const modalFooter = document.getElementById('modal-footer');
+  const modalClose = document.getElementById('modal-close');
+  const importInput = document.getElementById('import-file-input');
+
+  function renderBrandsAndIcons() {
+    const b1 = document.getElementById('brand-logo');
+    const b2 = document.getElementById('mobile-brand-logo');
+    const expIcon = document.getElementById('export-icon');
+    if (b1) b1.innerHTML = icon('brand');
+    if (b2) b2.innerHTML = icon('brand');
+    if (expIcon) expIcon.innerHTML = icon('download');
+    updateThemeButtons();
+  }
+
+  function updateThemeButtons() {
+    const isDark = Store.getTheme() === 'dark';
+    const markup = icon(isDark ? 'sun' : 'moon');
+    const t1 = document.getElementById('theme-toggle');
+    const t2 = document.getElementById('mobile-theme-toggle');
+    if (t1) t1.innerHTML = markup;
+    if (t2) t2.innerHTML = markup;
+  }
+
+  function toggleTheme() {
+    const next = Store.getTheme() === 'dark' ? 'light' : 'dark';
+    Store.setTheme(next);
+    updateThemeButtons();
+    if (currentRoute === 'login') renderCurrentPage();
+  }
+
+  function renderAccountSlot() {
+    const SB = window.TabbySupabase;
+    const isAuth = SB && SB.isAuthenticated();
+    const user = SB && SB.getUser();
+    const syncInfo = SB ? SB.getSyncStatus() : { status: 'local' };
+
+    if (mobileAuthBtn) {
+      mobileAuthBtn.textContent = isAuth ? 'Sign Out' : 'Sign In';
+    }
+
+    if (!sidebarAccountEl) return;
+    if (isAuth && user) {
+      const displayName = (user.user_metadata && user.user_metadata.full_name) || user.email || 'Account';
+      const initial = String(displayName).trim().charAt(0).toUpperCase() || 'T';
+      const syncLabel = syncInfo.status === 'syncing'
+        ? 'Syncing…'
+        : syncInfo.status === 'error'
+          ? 'Sync error'
+          : 'Synced ✓';
+      sidebarAccountEl.innerHTML = `
+        <div class="sidebar-account-card">
+          <div class="account-avatar">${escapeHtml(initial)}</div>
+          <div class="account-meta">
+            <div class="account-name">${escapeHtml(displayName)}</div>
+            <div class="account-status"><span class="sync-dot ${escapeHtml(syncInfo.status)}"></span>${syncLabel}</div>
+          </div>
+          <button type="button" class="btn-icon-only" id="btn-sign-out" title="Sign out" aria-label="Sign out">${icon('restore')}</button>
+        </div>
+      `;
+      const signOutBtn = document.getElementById('btn-sign-out');
+      if (signOutBtn) {
+        signOutBtn.addEventListener('click', async () => {
+          await SB.signOut();
+          toast('Signed out');
+          navigate('login');
+        });
+      }
+    } else {
+      sidebarAccountEl.innerHTML = `
+        <div class="sidebar-account-card">
+          <div class="account-avatar guest">G</div>
+          <div class="account-meta">
+            <div class="account-name">Guest Demo</div>
+            <div class="account-status"><span class="sync-dot"></span>Saved locally</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-go-login" style="height:28px;padding:0 9px;font-size:11.5px">Sign In</button>
+        </div>
+      `;
+      const goLogin = document.getElementById('btn-go-login');
+      if (goLogin) {
+        goLogin.addEventListener('click', () => navigate('login'));
+      }
+    }
+  }
+
+  function renderNav() {
+    const activeHabitsCount = Store.getHabits(false).length;
+    const todaySum = Store.getDaySummary(Store.todayKey());
+    const remaining = Math.max(0, todaySum.total - todaySum.done);
+
+    if (sideNavEl) {
+      sideNavEl.innerHTML = NAV_ITEMS.map(item => {
+        const badge = item.id === 'home' && remaining > 0
+          ? `<span class="nav-badge">${remaining}</span>`
+          : (item.id === 'habits' ? `<span class="nav-badge">${activeHabitsCount}</span>` : '');
+        return `<a href="#${item.id}" class="nav-item ${item.isAdd ? 'nav-divider-top' : ''} ${currentRoute === item.id ? 'active' : ''}" data-nav="${item.id}">
+          ${icon(item.icon)}
+          <span>${item.label}</span>
+          ${badge}
+        </a>`;
+      }).join('');
+
+      sideNavEl.querySelectorAll('[data-nav]').forEach(el => {
+        el.addEventListener('click', e => {
+          e.preventDefault();
+          const target = el.getAttribute('data-nav');
+          if (target === 'add-habit' && window.TabbyPages['add-habit']) {
+            window.TabbyPages['add-habit'].resetDraftForEdit(null);
+          }
+          navigate(target);
+        });
+      });
+    }
+
+    if (mobileNavEl) {
+      mobileNavEl.innerHTML = NAV_ITEMS.map(item => {
+        return `<a href="#${item.id}" class="mobile-nav-item ${currentRoute === item.id ? 'active' : ''}" data-nav="${item.id}">
+          ${icon(item.icon)}
+          <span>${item.isAdd ? 'Add' : item.label}</span>
+        </a>`;
+      }).join('');
+
+      mobileNavEl.querySelectorAll('[data-nav]').forEach(el => {
+        el.addEventListener('click', e => {
+          e.preventDefault();
+          const target = el.getAttribute('data-nav');
+          if (target === 'add-habit' && window.TabbyPages['add-habit']) {
+            window.TabbyPages['add-habit'].resetDraftForEdit(null);
+          }
+          navigate(target);
+        });
+      });
+    }
+
+    if (sidebarProgressEl) {
+      const streak = Store.getOverallActiveStreak();
+      sidebarProgressEl.innerHTML = `
+        ${Charts.progressRingSvg(todaySum.rate, {
+          size: 42,
+          stroke: 4.5,
+          color: todaySum.rate === 100 ? 'var(--success)' : 'var(--accent)',
+          label: `${todaySum.done}/${todaySum.total}`
+        })}
+        <div class="sidebar-progress-info">
+          <div class="sidebar-progress-title">${todaySum.rate === 100 && todaySum.total > 0 ? 'All done today!' : 'Daily Momentum'}</div>
+          <div class="sidebar-progress-sub">🔥 ${streak}-day active streak</div>
+        </div>
+      `;
+    }
+  }
+
+  function renderCurrentPage() {
+    document.body.classList.toggle('is-auth-route', currentRoute === 'login');
+    const pageMod = window.TabbyPages[currentRoute] || window.TabbyPages.home;
+    renderNav();
+    renderAccountSlot();
+    pageMod.render(mainEl, appApi, routeParam);
+  }
+
+  function navigate(route, param) {
+    const valid = route === 'login' || NAV_ITEMS.some(i => i.id === route) ? route : 'home';
+    currentRoute = valid;
+    routeParam = param || null;
+    const hash = param ? `#${valid}/${encodeURIComponent(param)}` : `#${valid}`;
+    if (window.location.hash !== hash) {
+      history.replaceState(null, '', hash);
+    }
+    renderCurrentPage();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function openEditHabit(id) {
+    if (window.TabbyPages['add-habit']) {
+      window.TabbyPages['add-habit'].resetDraftForEdit(id);
+    }
+    navigate('add-habit', id);
+  }
+
+  function openCalendarDate(dateKey) {
+    if (window.TabbyPages.calendar) {
+      window.TabbyPages.calendar.setSelectedDate(dateKey);
+    }
+    navigate('calendar');
+  }
+
+  function parseHash() {
+    const raw = (window.location.hash || '#home').replace(/^#/, '');
+    const [page, param] = raw.split('/');
+    const valid = page === 'login' || NAV_ITEMS.some(i => i.id === page) ? page : 'home';
+    currentRoute = valid;
+    routeParam = param ? decodeURIComponent(param) : null;
+  }
+
+  /* -------------------- Toasts -------------------- */
+
+  function toast(message, undoFn) {
+    if (!toastContainer) return;
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+    if (typeof undoFn === 'function') {
+      const undoBtn = document.createElement('button');
+      undoBtn.type = 'button';
+      undoBtn.className = 'toast-undo';
+      undoBtn.textContent = 'Undo';
+      undoBtn.addEventListener('click', () => {
+        undoFn();
+        el.remove();
+      });
+      el.appendChild(undoBtn);
+    }
+    toastContainer.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(8px)';
+      el.style.transition = 'all 180ms ease';
+      setTimeout(() => el.remove(), 200);
+    }, undoFn ? 4200 : 2800);
+  }
+
+  /* -------------------- Confirmation Modal -------------------- */
+
+  let modalConfirmHandler = null;
+
+  function closeModal() {
+    if (!modalBackdrop) return;
+    modalBackdrop.hidden = true;
+    const card = modalBackdrop.querySelector('.modal-card');
+    if (card) card.classList.remove('modal-wide');
+    modalConfirmHandler = null;
+  }
+
+  function confirmModal({ title, message, confirmLabel, danger, onConfirm }) {
+    if (!modalBackdrop) return;
+    const card = modalBackdrop.querySelector('.modal-card');
+    if (card) card.classList.remove('modal-wide');
+    modalTitle.textContent = title || 'Confirm';
+    modalBody.textContent = message || '';
+    modalFooter.innerHTML = `
+      <button type="button" class="btn btn-secondary btn-sm" id="modal-cancel">Cancel</button>
+      <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'} btn-sm" id="modal-confirm">${escapeHtml(confirmLabel || 'Confirm')}</button>
+    `;
+    modalConfirmHandler = onConfirm;
+    modalBackdrop.hidden = false;
+
+    const cancelBtn = document.getElementById('modal-cancel');
+    const confirmBtn = document.getElementById('modal-confirm');
+    if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', () => {
+        const fn = modalConfirmHandler;
+        closeModal();
+        if (typeof fn === 'function') fn();
+      });
+      confirmBtn.focus();
+    }
+  }
+
+  /* -------------------- Import / Export -------------------- */
+
+  function exportData() {
+    const json = Store.exportJSON();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tabby-habits-${Store.todayKey()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+    toast('Exported Tabby backup JSON');
+  }
+
+  function triggerImport() {
+    if (importInput) {
+      importInput.value = '';
+      importInput.click();
+    }
+  }
+
+  function openShareModal(initialFocus) {
+    if (!modalBackdrop || !window.TabbyExport) return;
+    const Export = window.TabbyExport;
+    const card = modalBackdrop.querySelector('.modal-card');
+    if (card) card.classList.add('modal-wide');
+
+    let selectedTheme = Store.getTheme() === 'dark' ? 'midnight' : 'alabaster';
+    let selectedFocus = initialFocus || 'streak';
+
+    modalTitle.textContent = 'Share Achievement Card';
+    modalBody.innerHTML = `
+      <div class="export-controls-row">
+        <div class="pill-group" role="tablist" aria-label="Card focus">
+          <button type="button" class="pill-btn ${selectedFocus === 'streak' ? 'active' : ''}" data-share-focus="streak">Streak Milestone</button>
+          <button type="button" class="pill-btn ${selectedFocus === 'challenge' ? 'active' : ''}" data-share-focus="challenge">Challenge Win</button>
+        </div>
+        <div class="pill-group" role="tablist" aria-label="Card theme">
+          ${Object.keys(Export.CARD_THEMES).map(k => `
+            <button type="button" class="pill-btn ${selectedTheme === k ? 'active' : ''}" data-share-theme="${k}">${escapeHtml(Export.CARD_THEMES[k].name)}</button>
+          `).join('')}
+        </div>
+      </div>
+      <div class="canvas-preview-wrap">
+        <canvas id="share-card-canvas"></canvas>
+      </div>
+    `;
+    modalFooter.innerHTML = `
+      <button type="button" class="btn btn-secondary btn-sm" id="share-close">Close</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="share-copy">Copy Image</button>
+      <button type="button" class="btn btn-primary btn-sm" id="share-download">${icon('download')} Download PNG</button>
+    `;
+    modalBackdrop.hidden = false;
+
+    const canvas = document.getElementById('share-card-canvas');
+    const redraw = () => {
+      if (canvas) Export.drawShareCard(canvas, { theme: selectedTheme, focus: selectedFocus });
+    };
+    redraw();
+
+    modalBody.querySelectorAll('[data-share-focus]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedFocus = btn.getAttribute('data-share-focus');
+        modalBody.querySelectorAll('[data-share-focus]').forEach(b => b.classList.toggle('active', b === btn));
+        redraw();
+      });
+    });
+
+    modalBody.querySelectorAll('[data-share-theme]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedTheme = btn.getAttribute('data-share-theme');
+        modalBody.querySelectorAll('[data-share-theme]').forEach(b => b.classList.toggle('active', b === btn));
+        redraw();
+      });
+    });
+
+    const closeBtn = document.getElementById('share-close');
+    const copyBtn = document.getElementById('share-copy');
+    const dlBtn = document.getElementById('share-download');
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (copyBtn) {
+      copyBtn.addEventListener('click', async () => {
+        const ok = await Export.copyCanvasPng(canvas);
+        toast(ok ? 'Copied PNG card to clipboard!' : 'Clipboard copy unavailable — use Download PNG.');
+      });
+    }
+    if (dlBtn) {
+      dlBtn.addEventListener('click', () => {
+        Export.downloadCanvasPng(canvas, `tabby-achievement-${Store.todayKey()}.png`);
+        toast('Downloaded achievement PNG card!');
+      });
+    }
+  }
+
+  function openInfographicModal() {
+    if (!modalBackdrop || !window.TabbyExport) return;
+    const Export = window.TabbyExport;
+    const card = modalBackdrop.querySelector('.modal-card');
+    if (card) card.classList.add('modal-wide');
+
+    let selectedTheme = Store.getTheme() === 'dark' ? 'midnight' : 'alabaster';
+
+    modalTitle.textContent = 'Progress Infographic';
+    modalBody.innerHTML = `
+      <div class="export-controls-row">
+        <span style="font-size:12.5px;color:var(--text-secondary)">Full visual summary of streaks, 30-day heatmap, categories & journey milestones.</span>
+        <div class="pill-group" role="tablist" aria-label="Infographic theme">
+          ${Object.keys(Export.CARD_THEMES).map(k => `
+            <button type="button" class="pill-btn ${selectedTheme === k ? 'active' : ''}" data-info-theme="${k}">${escapeHtml(Export.CARD_THEMES[k].name)}</button>
+          `).join('')}
+        </div>
+      </div>
+      <div class="canvas-preview-wrap">
+        <canvas id="infographic-canvas"></canvas>
+      </div>
+    `;
+    modalFooter.innerHTML = `
+      <button type="button" class="btn btn-secondary btn-sm" id="info-close">Close</button>
+      <button type="button" class="btn btn-primary btn-sm" id="info-download">${icon('download')} Export Infographic PNG</button>
+    `;
+    modalBackdrop.hidden = false;
+
+    const canvas = document.getElementById('infographic-canvas');
+    const redraw = () => {
+      if (canvas) Export.drawProgressInfographic(canvas, { theme: selectedTheme });
+    };
+    redraw();
+
+    modalBody.querySelectorAll('[data-info-theme]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedTheme = btn.getAttribute('data-info-theme');
+        modalBody.querySelectorAll('[data-info-theme]').forEach(b => b.classList.toggle('active', b === btn));
+        redraw();
+      });
+    });
+
+    const closeBtn = document.getElementById('info-close');
+    const dlBtn = document.getElementById('info-download');
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (dlBtn) {
+      dlBtn.addEventListener('click', () => {
+        Export.downloadCanvasPng(canvas, `tabby-infographic-${Store.todayKey()}.png`);
+        toast('Exported stylized progress infographic!');
+      });
+    }
+  }
+
+  const appApi = {
+    navigate,
+    openEditHabit,
+    openCalendarDate,
+    openShareModal,
+    openInfographicModal,
+    toggleTheme,
+    toast,
+    confirmModal,
+    exportData,
+    triggerImport
+  };
+
+  /* -------------------- Initialization -------------------- */
+
+  async function init() {
+    Store.setTheme(Store.getTheme());
+    renderBrandsAndIcons();
+
+    if (typeof window.loadTabbyConfig === 'function') {
+      await window.loadTabbyConfig();
+    }
+
+    const SB = window.TabbySupabase;
+    if (SB) {
+      const cb = await SB.handleAuthCallbackFromUrl();
+      if (cb && cb.error && window.TabbyPages.login) {
+        window.TabbyPages.login.setError(cb.error);
+      }
+      SB.subscribeStatus(() => renderAccountSlot());
+    }
+
+    parseHash();
+    const rawHash = window.location.hash || '';
+    if (!rawHash && SB && !SB.isAuthenticated() && !SB.isGuestMode()) {
+      currentRoute = 'login';
+    } else if (SB && !SB.isAuthenticated() && !SB.isGuestMode() && currentRoute !== 'login') {
+      currentRoute = 'login';
+    }
+
+    // Theme toggles
+    ['theme-toggle', 'mobile-theme-toggle'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.addEventListener('click', toggleTheme);
+    });
+
+    if (mobileAuthBtn) {
+      mobileAuthBtn.addEventListener('click', async () => {
+        if (SB && SB.isAuthenticated()) {
+          await SB.signOut();
+          toast('Signed out');
+          navigate('login');
+        } else {
+          navigate('login');
+        }
+      });
+    }
+
+    const expQuick = document.getElementById('btn-export-quick');
+    if (expQuick) expQuick.addEventListener('click', exportData);
+
+    // Brand clicks go home
+    document.querySelectorAll('.brand').forEach(b => {
+      b.addEventListener('click', e => {
+        e.preventDefault();
+        navigate('home');
+      });
+    });
+
+    // Modal dismiss handlers
+    if (modalClose) modalClose.addEventListener('click', closeModal);
+    if (modalBackdrop) {
+      modalBackdrop.addEventListener('click', e => {
+        if (e.target === modalBackdrop) closeModal();
+      });
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && modalBackdrop && !modalBackdrop.hidden) {
+        closeModal();
+      }
+    });
+
+    // File import handler
+    if (importInput) {
+      importInput.addEventListener('change', () => {
+        const file = importInput.files && importInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            Store.importJSON(String(reader.result || ''));
+            toast('Imported Tabby backup!');
+          } catch (err) {
+            toast('Could not import file — invalid JSON format.');
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    // Hash routing sync
+    window.addEventListener('hashchange', () => {
+      parseHash();
+      renderCurrentPage();
+    });
+
+    // Re-render current view whenever store mutates
+    Store.subscribe(() => {
+      renderCurrentPage();
+    });
+
+    renderCurrentPage();
+
+    if (SB && SB.isAuthenticated()) {
+      SB.pullWorkspace().then(ok => {
+        if (ok) renderCurrentPage();
+      });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();

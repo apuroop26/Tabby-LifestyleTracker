@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tabby — Habit Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235B6AD0'/%3E%3Cpath d='M18 27l4-11 8.5 7.5h3L42 16l4 11a15.5 15.5 0 0 1-2 21.5c-3 2.8-7 4.5-12 4.5s-9-1.7-12-4.5A15.5 15.5 0 0 1 18 27z' fill='%23FFFFFF'/%3E%3Cpath d='M28 22.5v5M32 21.5v6M36 22.5v5' stroke='%235B6AD0' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='25.5' cy='35.5' r='2.4' fill='%23141820'/%3E%3Ccircle cx='38.5' cy='35.5' r='2.4' fill='%23141820'/%3E%3Cpath d='M29.8 40.5c1.3 1.2 3.1 1.2 4.4 0' stroke='%23141820' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-top">
+        <a href="#home" class="brand" data-nav="home" aria-label="Tabby Home">
+          <span class="brand-mark" aria-hidden="true" id="brand-logo"></span>
+          <div class="brand-text">
+            <span class="brand-name">Tabby</span>
+            <span class="brand-sub">Habit Tracker</span>
+          </div>
+        </a>
+
+        <div>
+          <div class="nav-section-label">Workspace</div>
+          <nav class="side-nav" id="side-nav"></nav>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-account-slot" id="sidebar-account-slot"></div>
+        <div class="sidebar-progress-card" id="sidebar-progress-card"></div>
+
+        <div class="sidebar-actions">
+          <button type="button" class="btn-ghost-icon" id="theme-toggle" title="Toggle theme" aria-label="Toggle color theme"></button>
+          <button type="button" class="btn-ghost-text" id="btn-export-quick" title="Export your habit data as JSON">
+            <span class="btn-icon" id="export-icon"></span>
+            <span>Export</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Top Header -->
+    <header class="mobile-header">
+      <a href="#home" class="brand" data-nav="home" aria-label="Tabby Home">
+        <span class="brand-mark" aria-hidden="true" id="mobile-brand-logo"></span>
+        <span class="brand-name">Tabby</span>
+      </a>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button type="button" class="btn btn-secondary btn-sm" id="mobile-auth-btn" style="height:32px;font-size:12px">Account</button>
+        <button type="button" class="btn-ghost-icon" id="mobile-theme-toggle" title="Toggle theme" aria-label="Toggle color theme"></button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Viewport -->
+    <main class="main-content" id="main-content" tabindex="-1"></main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation"></nav>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Modal Root -->
+  <div class="modal-backdrop" id="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h3 id="modal-title"></h3>
+        <button type="button" class="modal-close" id="modal-close" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer" id="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- Hidden File Input for JSON Import -->
+  <input type="file" id="import-file-input" accept="application/json,.json" hidden />
+
+  <!-- Classic scripts so app works identically over file:// and http:// -->
+  <script defer src="js/config.js"></script>
+  <script defer src="js/icons.js"></script>
+  <script defer src="js/supabase.js"></script>
+  <script defer src="js/store.js"></script>
+  <script defer src="js/coach.js"></script>
+  <script defer src="js/challenges.js"></script>
+  <script defer src="js/share-export.js"></script>
+  <script defer src="js/charts.js"></script>
+  <script defer src="js/pages/login.js"></script>
+  <script defer src="js/pages/home.js"></script>
+  <script defer src="js/pages/habits.js"></script>
+  <script defer src="js/pages/add-habit.js"></script>
+  <script defer src="js/pages/calendar.js"></script>
+  <script defer src="js/pages/insights.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
