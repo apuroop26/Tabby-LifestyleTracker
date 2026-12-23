@@ -88,7 +88,6 @@
             <p class="page-subtitle">Spot patterns, tackle challenges, earn animated badges, and export your journey.</p>
           </div>
           <div class="page-header-actions">
-            <button type="button" class="btn btn-secondary btn-sm" data-open-guide="insights">${icon('guide')} Guide</button>
             <button type="button" class="btn btn-secondary btn-sm" id="ins-share-card">${icon('spark')} Share PNG Card</button>
             <button type="button" class="btn btn-secondary btn-sm" id="ins-export-infographic">${icon('download')} Export Infographic</button>
             <div class="pill-group" role="tablist" aria-label="Time range">
@@ -96,6 +95,7 @@
                 <button type="button" class="pill-btn ${rangeDays === d ? 'active' : ''}" data-range="${d}">${d} Days</button>
               `).join('')}
             </div>
+            <button type="button" class="btn-ghost-icon topbar-guide-btn compact" data-open-guide="insights" title="How to use Tabby" aria-label="How to use Tabby">${icon('guide')}</button>
           </div>
         </div>
 

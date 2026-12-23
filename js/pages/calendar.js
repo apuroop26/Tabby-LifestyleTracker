@@ -180,13 +180,13 @@
             <p class="page-subtitle">Visual markers for completed days, missed days, and connected streak runs.</p>
           </div>
           <div class="page-header-actions">
-            <button type="button" class="btn btn-secondary" data-open-guide="calendar">${icon('guide')} Guide</button>
             <select class="select" id="cal-habit-filter" style="width:auto;min-width:190px" aria-label="Filter calendar by habit">
               <option value="all" ${habitFilter === 'all' ? 'selected' : ''}>All Active Habits</option>
               ${activeHabits.map(h => `
                 <option value="${escapeHtml(h.id)}" ${habitFilter === h.id ? 'selected' : ''}>${escapeHtml(h.icon)} ${escapeHtml(h.name)}</option>
               `).join('')}
             </select>
+            <button type="button" class="btn-ghost-icon topbar-guide-btn" data-open-guide="calendar" title="How to use Tabby" aria-label="How to use Tabby">${icon('guide')}</button>
           </div>
         </div>
 

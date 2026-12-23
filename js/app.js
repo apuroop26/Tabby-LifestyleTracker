@@ -36,12 +36,10 @@
     const b1 = document.getElementById('brand-logo');
     const b2 = document.getElementById('mobile-brand-logo');
     const expIcon = document.getElementById('export-icon');
-    const guideIcon = document.getElementById('guide-icon');
     const mobGuideBtn = document.getElementById('mobile-guide-btn');
     if (b1) b1.innerHTML = icon('brand');
     if (b2) b2.innerHTML = icon('brand');
     if (expIcon) expIcon.innerHTML = icon('download');
-    if (guideIcon) guideIcon.innerHTML = icon('guide');
     if (mobGuideBtn) mobGuideBtn.innerHTML = icon('guide');
     updateThemeButtons();
   }
@@ -189,6 +187,19 @@
     renderNav();
     renderAccountSlot();
     pageMod.render(mainEl, appApi, routeParam);
+
+    const SB = window.TabbySupabase;
+    const canShowApp = !SB || SB.isAuthenticated() || SB.isGuestMode();
+    if (
+      currentRoute !== 'login' &&
+      canShowApp &&
+      window.TabbyGuide &&
+      typeof window.TabbyGuide.maybeShowFirstTimeOnboarding === 'function' &&
+      modalBackdrop &&
+      modalBackdrop.hidden
+    ) {
+      window.TabbyGuide.maybeShowFirstTimeOnboarding(appApi);
+    }
   }
 
   function navigate(route, param) {
@@ -506,9 +517,6 @@
 
     const expQuick = document.getElementById('btn-export-quick');
     if (expQuick) expQuick.addEventListener('click', exportData);
-
-    const howToUseBtn = document.getElementById('btn-how-to-use');
-    if (howToUseBtn) howToUseBtn.addEventListener('click', () => openGuideModal(currentRoute));
 
     const mobGuideBtn = document.getElementById('mobile-guide-btn');
     if (mobGuideBtn) mobGuideBtn.addEventListener('click', () => openGuideModal(currentRoute));

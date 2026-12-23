@@ -56,8 +56,8 @@
             <p class="page-subtitle">${activeCount} active · ${archivedCount} archived</p>
           </div>
           <div class="page-header-actions">
-            <button type="button" class="btn btn-secondary" data-open-guide="habits">${icon('guide')} Guide</button>
             <button type="button" class="btn btn-primary" data-go="add-habit">${icon('add')} Add Habit</button>
+            <button type="button" class="btn-ghost-icon topbar-guide-btn" data-open-guide="habits" title="How to use Tabby" aria-label="How to use Tabby">${icon('guide')}</button>
           </div>
         </div>
 

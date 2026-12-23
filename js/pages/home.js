@@ -81,7 +81,6 @@
     const unlockedBadges = Challenges ? Challenges.getAchievements().filter(b => b.unlocked) : [];
 
     const activeHabitsCount = Store.getHabits(false).length;
-    const Guide = window.TabbyGuide;
     const remainingCount = Math.max(0, todaySummary.total - todaySummary.done);
     const subtitle = activeHabitsCount === 0
       ? 'Start fresh — add your first habit to begin tracking streaks.'
@@ -100,9 +99,9 @@
             <p class="page-subtitle">${escapeHtml(subtitle)}</p>
           </div>
           <div class="page-header-actions">
-            <button type="button" class="btn btn-secondary" data-open-guide="home">${icon('guide')} Guide</button>
             <button type="button" class="btn btn-secondary" data-go="calendar">${icon('calendar')} Calendar</button>
             <button type="button" class="btn btn-primary" data-go="add-habit">${icon('add')} Add Habit</button>
+            <button type="button" class="btn-ghost-icon topbar-guide-btn" data-open-guide="home" title="How to use Tabby" aria-label="How to use Tabby">${icon('guide')}</button>
           </div>
         </div>
 
@@ -261,10 +260,7 @@
                   <div class="empty-state-icon">🐾</div>
                   <h3>Welcome to Tabby — start your first habit</h3>
                   <p>No default habits are pre-loaded. Add a custom habit with your own schedule, category, time of day, and difficulty.</p>
-                  <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
-                    <button type="button" class="btn btn-primary" data-go="add-habit">${icon('add')} Create First Habit</button>
-                    <button type="button" class="btn btn-secondary" data-open-guide="home">${icon('guide')} 7-Card Guide</button>
-                  </div>
+                  <button type="button" class="btn btn-primary" data-go="add-habit">${icon('add')} Create First Habit</button>
                 </div>
               ` : scheduledToday.length === 0 ? `
                 <div class="empty-state">
@@ -431,13 +427,10 @@
             </section>
           </div>
         </div>
-
-        ${Guide ? Guide.renderHomeSection(activeHabitsCount === 0) : ''}
       </div>
     `;
 
     bindEvents(container, app, tKey, selectedQuickHabit);
-    if (Guide) Guide.bindHomeSection(container, app, () => render(container, app));
   }
 
   function renderHabitRow(habit, dateKey, coachRec) {
