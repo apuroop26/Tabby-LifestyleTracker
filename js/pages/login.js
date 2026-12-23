@@ -22,6 +22,14 @@
     successMsg = '';
   }
 
+  function setAccountDeletedNotice(email) {
+    authTab = 'signup';
+    emailVal = email || '';
+    passwordVal = '';
+    errorMsg = '';
+    successMsg = 'Your account and all its data were permanently deleted. Signing up again with the same email will create a brand-new account.';
+  }
+
   function render(container, app) {
     const isConfigured = SB && SB.isConfigured();
     const isDark = Store.getTheme() === 'dark';
@@ -337,5 +345,5 @@
   }
 
   window.TabbyPages = window.TabbyPages || {};
-  window.TabbyPages.login = { render, setError };
+  window.TabbyPages.login = { render, setError, setAccountDeletedNotice };
 })();

@@ -67,7 +67,7 @@
     const syncInfo = SB ? SB.getSyncStatus() : { status: 'local' };
 
     if (mobileAuthBtn) {
-      mobileAuthBtn.textContent = isAuth ? 'Sign Out' : 'Sign In';
+      mobileAuthBtn.textContent = isAuth ? 'Account' : 'Sign In';
     }
 
     if (!sidebarAccountEl) return;
@@ -81,14 +81,20 @@
           : 'Synced ✓';
       sidebarAccountEl.innerHTML = `
         <div class="sidebar-account-card">
-          <div class="account-avatar">${escapeHtml(initial)}</div>
-          <div class="account-meta">
-            <div class="account-name">${escapeHtml(displayName)}</div>
-            <div class="account-status"><span class="sync-dot ${escapeHtml(syncInfo.status)}"></span>${syncLabel}</div>
-          </div>
+          <button type="button" class="sidebar-account-trigger" id="btn-open-account" title="Account settings & delete account">
+            <div class="account-avatar">${escapeHtml(initial)}</div>
+            <div class="account-meta">
+              <div class="account-name">${escapeHtml(displayName)}</div>
+              <div class="account-status"><span class="sync-dot ${escapeHtml(syncInfo.status)}"></span>${syncLabel}</div>
+            </div>
+          </button>
           <button type="button" class="btn-icon-only" id="btn-sign-out" title="Sign out" aria-label="Sign out">${icon('restore')}</button>
         </div>
       `;
+      const openAccBtn = document.getElementById('btn-open-account');
+      if (openAccBtn) {
+        openAccBtn.addEventListener('click', () => openAccountModal());
+      }
       const signOutBtn = document.getElementById('btn-sign-out');
       if (signOutBtn) {
         signOutBtn.addEventListener('click', async () => {
@@ -456,6 +462,126 @@
     }
   }
 
+  function promptDeleteAccount() {
+    const SB = window.TabbySupabase;
+    const user = SB && SB.getUser();
+    if (!modalBackdrop || !SB || !SB.isAuthenticated() || !user) {
+      toast('Sign in with a Supabase account to manage account deletion.');
+      return;
+    }
+
+    const card = modalBackdrop.querySelector('.modal-card');
+    if (card) card.classList.remove('modal-wide');
+    const userEmail = user.email || 'your account';
+
+    modalTitle.textContent = 'Delete Account Permanently?';
+    modalBody.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <p style="margin:0;color:var(--text);font-weight:600">
+          Are you sure you want to delete <span style="word-break:break-all">${escapeHtml(userEmail)}</span> permanently?
+        </p>
+        <p style="margin:0">
+          This will erase your account and all synced data (habits, check-in logs, daily notes, challenges, and coach history). This action cannot be undone.
+        </p>
+        <p style="margin:0;font-size:12.5px;color:var(--text-muted)">
+          If you log in or sign up again later with the same email, it will start as a brand-new empty account.
+        </p>
+        <div class="auth-alert error" id="del-acc-err" hidden></div>
+      </div>
+    `;
+    modalFooter.innerHTML = `
+      <button type="button" class="btn btn-secondary btn-sm" id="del-acc-cancel">No, Keep Account</button>
+      <button type="button" class="btn btn-danger btn-sm" id="del-acc-confirm">Yes, Delete Account</button>
+    `;
+    modalBackdrop.hidden = false;
+
+    const cancelBtn = document.getElementById('del-acc-cancel');
+    const confirmBtn = document.getElementById('del-acc-confirm');
+    const errBox = document.getElementById('del-acc-err');
+
+    if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', async () => {
+        confirmBtn.disabled = true;
+        if (cancelBtn) cancelBtn.disabled = true;
+        confirmBtn.textContent = 'Deleting…';
+        if (errBox) errBox.hidden = true;
+        try {
+          await SB.deleteAccount();
+          closeModal();
+          if (window.TabbyPages && window.TabbyPages.login && typeof window.TabbyPages.login.setAccountDeletedNotice === 'function') {
+            window.TabbyPages.login.setAccountDeletedNotice(userEmail);
+          }
+          toast('Account and all data permanently deleted.');
+          navigate('login');
+        } catch (err) {
+          confirmBtn.disabled = false;
+          if (cancelBtn) cancelBtn.disabled = false;
+          confirmBtn.textContent = 'Yes, Delete Account';
+          if (errBox) {
+            errBox.textContent = (err && err.message) || 'Could not delete account.';
+            errBox.hidden = false;
+          }
+        }
+      });
+      if (cancelBtn) cancelBtn.focus();
+    }
+  }
+
+  function openAccountModal() {
+    const SB = window.TabbySupabase;
+    const user = SB && SB.getUser();
+    if (!modalBackdrop || !SB || !SB.isAuthenticated() || !user) {
+      navigate('login');
+      return;
+    }
+
+    const card = modalBackdrop.querySelector('.modal-card');
+    if (card) card.classList.remove('modal-wide');
+    const displayName = (user.user_metadata && user.user_metadata.full_name) || user.email || 'Account';
+    const initial = String(displayName).trim().charAt(0).toUpperCase() || 'T';
+
+    modalTitle.textContent = 'Account Settings';
+    modalBody.innerHTML = `
+      <div class="account-modal-profile">
+        <div class="account-avatar" style="width:42px;height:42px;font-size:16px">${escapeHtml(initial)}</div>
+        <div style="min-width:0">
+          <div style="font-size:14.5px;font-weight:700;color:var(--text)">${escapeHtml(displayName)}</div>
+          <div style="font-size:12.5px;color:var(--text-muted);word-break:break-all">${escapeHtml(user.email || '')}</div>
+        </div>
+      </div>
+      <div class="account-danger-box">
+        <div style="font-size:13px;font-weight:650;color:var(--text);margin-bottom:4px">Delete Account Permanently</div>
+        <p style="margin:0 0 10px;font-size:12.5px;color:var(--text-secondary)">
+          Permanently remove your account and all stored habits, streaks, notes, and challenges. Re-registering later with the same email creates a new account.
+        </p>
+        <button type="button" class="btn btn-danger btn-sm" id="acc-modal-delete">${icon('trash')} Delete Account</button>
+      </div>
+    `;
+    modalFooter.innerHTML = `
+      <button type="button" class="btn btn-secondary btn-sm" id="acc-modal-signout" style="margin-right:auto">Sign Out</button>
+      <button type="button" class="btn btn-primary btn-sm" id="acc-modal-close">Done</button>
+    `;
+    modalBackdrop.hidden = false;
+
+    const closeBtn = document.getElementById('acc-modal-close');
+    const signOutBtn = document.getElementById('acc-modal-signout');
+    const deleteBtn = document.getElementById('acc-modal-delete');
+
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (signOutBtn) {
+      signOutBtn.addEventListener('click', async () => {
+        closeModal();
+        await SB.signOut();
+        toast('Signed out');
+        navigate('login');
+      });
+    }
+    if (deleteBtn) {
+      deleteBtn.addEventListener('click', () => promptDeleteAccount());
+    }
+  }
+
   const appApi = {
     navigate,
     openEditHabit,
@@ -463,6 +589,8 @@
     openShareModal,
     openInfographicModal,
     openGuideModal,
+    openAccountModal,
+    promptDeleteAccount,
     toggleTheme,
     toast,
     confirmModal,
@@ -504,11 +632,9 @@
     });
 
     if (mobileAuthBtn) {
-      mobileAuthBtn.addEventListener('click', async () => {
+      mobileAuthBtn.addEventListener('click', () => {
         if (SB && SB.isAuthenticated()) {
-          await SB.signOut();
-          toast('Signed out');
-          navigate('login');
+          openAccountModal();
         } else {
           navigate('login');
         }

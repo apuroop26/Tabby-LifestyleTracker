@@ -267,6 +267,83 @@
     setSyncStatus('local');
   }
 
+  async function deleteAccount() {
+    if (!isConfigured()) {
+      throw new Error('Supabase is not configured yet.');
+    }
+    const user = getUser();
+    const token = await ensureValidToken();
+    if (!user || !user.id || !token) {
+      throw new Error('Please sign in again before deleting your account.');
+    }
+
+    const deletedUserId = user.id;
+    const c = cfg();
+    let rpcError = '';
+
+    // 1. Try self-service Postgres RPC (works both locally and on Vercel once SQL function is added)
+    try {
+      const rpcRes = await fetch(`${c.supabaseUrl}/rest/v1/rpc/delete_user_account`, {
+        method: 'POST',
+        headers: authHeaders(token),
+        body: '{}'
+      });
+      if (rpcRes.ok) {
+        cleanupDeletedAccountState(deletedUserId);
+        return true;
+      }
+      const rpcTxt = await rpcRes.text();
+      try {
+        const parsed = JSON.parse(rpcTxt);
+        rpcError = parsed.message || parsed.hint || parsed.error || '';
+      } catch (e) {
+        rpcError = rpcTxt;
+      }
+    } catch (e) {
+      rpcError = (e && e.message) || '';
+    }
+
+    // 2. Fallback to Vercel Serverless Admin endpoint (/api/delete-account) if deployed with secret key
+    let apiError = '';
+    try {
+      const apiRes = await fetch('/api/delete-account', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      if (apiRes.ok) {
+        cleanupDeletedAccountState(deletedUserId);
+        return true;
+      }
+      const apiTxt = await apiRes.text();
+      try {
+        const parsed = JSON.parse(apiTxt);
+        apiError = parsed.error || '';
+      } catch (e) {}
+    } catch (e) {}
+
+    throw new Error(
+      apiError ||
+      (rpcError && !/404|could not find the function/i.test(rpcError)
+        ? `Account deletion failed: ${rpcError}`
+        : 'Account deletion is not enabled on the backend yet. Add the delete_user_account() SQL function in Supabase or configure SUPABASE_SERVICE_ROLE_KEY in Vercel.')
+    );
+  }
+
+  function cleanupDeletedAccountState(deletedUserId) {
+    saveSession(null);
+    setGuestMode(false);
+    if (window.TabbyStore && typeof window.TabbyStore.clearLocalOnly === 'function') {
+      window.TabbyStore.clearLocalOnly();
+    }
+    if (window.TabbyGuide && typeof window.TabbyGuide.clearOnboardingForKey === 'function') {
+      window.TabbyGuide.clearOnboardingForKey(`user:${deletedUserId}`);
+    }
+    setSyncStatus('local');
+  }
+
   /* -------------------- PostgREST Sync Helpers -------------------- */
 
   async function restRequest(path, options) {
@@ -676,6 +753,7 @@
     resetPassword,
     signInWithOAuth,
     signOut,
+    deleteAccount,
     pullWorkspace,
     pushFullWorkspace,
     syncHabit,

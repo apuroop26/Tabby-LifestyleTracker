@@ -181,3 +181,26 @@ create policy "Users manage own coach meta"
   to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
+
+-- 7. Self-service permanent account deletion RPC
+-- Deletes the authenticated caller from auth.users (which cascades across
+-- profiles, habits, habit_logs, day_notes, user_challenges, coach_events, and coach_meta).
+create or replace function public.delete_user_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := auth.uid();
+begin
+  if uid is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  delete from auth.users where id = uid;
+end;
+$$;
+
+revoke all on function public.delete_user_account() from public, anon;
+grant execute on function public.delete_user_account() to authenticated;

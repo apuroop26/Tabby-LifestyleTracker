@@ -510,7 +510,8 @@
             <div class="data-tools-btns">
               <button type="button" class="btn btn-secondary btn-sm" id="ins-export">${icon('download')} Export JSON</button>
               <button type="button" class="btn btn-secondary btn-sm" id="ins-import">${icon('upload')} Import JSON</button>
-              <button type="button" class="btn btn-danger btn-sm" id="ins-clear-all">Clear All</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="ins-clear-all">Clear All Data</button>
+              ${window.TabbySupabase && window.TabbySupabase.isAuthenticated() ? `<button type="button" class="btn btn-danger btn-sm" id="ins-delete-account">${icon('trash')} Delete Account</button>` : ''}
             </div>
           </div>
         </section>
@@ -649,6 +650,11 @@
           }
         });
       });
+    }
+
+    const delAccountBtn = container.querySelector('#ins-delete-account');
+    if (delAccountBtn) {
+      delAccountBtn.addEventListener('click', () => app.promptDeleteAccount());
     }
   }
 

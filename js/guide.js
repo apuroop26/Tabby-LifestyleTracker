@@ -114,6 +114,16 @@
     } catch (e) {}
   }
 
+  function clearOnboardingForKey(identityKey) {
+    try {
+      const map = readSeenMap();
+      if (identityKey && Object.prototype.hasOwnProperty.call(map, identityKey)) {
+        delete map[identityKey];
+        localStorage.setItem(ONBOARDING_SEEN_KEY, JSON.stringify(map));
+      }
+    } catch (e) {}
+  }
+
   function maybeShowFirstTimeOnboarding(app) {
     if (hasSeenOnboarding()) return false;
     markOnboardingSeen();
@@ -420,6 +430,7 @@
     getCardIndexForRoute,
     hasSeenOnboarding,
     markOnboardingSeen,
+    clearOnboardingForKey,
     maybeShowFirstTimeOnboarding,
     openModal
   };
