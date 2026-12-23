@@ -56,6 +56,7 @@
             <p class="page-subtitle">${activeCount} active · ${archivedCount} archived</p>
           </div>
           <div class="page-header-actions">
+            <button type="button" class="btn btn-secondary" data-open-guide="habits">${icon('guide')} Guide</button>
             <button type="button" class="btn btn-primary" data-go="add-habit">${icon('add')} Add Habit</button>
           </div>
         </div>
@@ -230,7 +231,17 @@
 
   function bindEvents(container, app, tKey) {
     container.querySelectorAll('[data-go]').forEach(btn => {
-      btn.addEventListener('click', () => app.navigate(btn.getAttribute('data-go')));
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-go');
+        if (target === 'add-habit' && window.TabbyPages['add-habit']) {
+          window.TabbyPages['add-habit'].resetDraftForEdit(null);
+        }
+        app.navigate(target);
+      });
+    });
+
+    container.querySelectorAll('[data-open-guide]').forEach(btn => {
+      btn.addEventListener('click', () => app.openGuideModal(btn.getAttribute('data-open-guide')));
     });
 
     const searchInput = container.querySelector('#habits-search');

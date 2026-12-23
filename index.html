@@ -32,9 +32,12 @@
 
         <div class="sidebar-actions">
           <button type="button" class="btn-ghost-icon" id="theme-toggle" title="Toggle theme" aria-label="Toggle color theme"></button>
-          <button type="button" class="btn-ghost-text" id="btn-export-quick" title="Export your habit data as JSON">
+          <button type="button" class="btn-ghost-text" id="btn-how-to-use" title="How to use Tabby (7-card guide)">
+            <span class="btn-icon" id="guide-icon"></span>
+            <span>Guide</span>
+          </button>
+          <button type="button" class="btn-ghost-icon" id="btn-export-quick" title="Export your habit data as JSON" aria-label="Export JSON backup">
             <span class="btn-icon" id="export-icon"></span>
-            <span>Export</span>
           </button>
         </div>
       </div>
@@ -47,6 +50,7 @@
         <span class="brand-name">Tabby</span>
       </a>
       <div style="display:flex;align-items:center;gap:6px">
+        <button type="button" class="btn-ghost-icon" id="mobile-guide-btn" title="How to use Tabby" aria-label="How to use guide" style="width:32px;height:32px"></button>
         <button type="button" class="btn btn-secondary btn-sm" id="mobile-auth-btn" style="height:32px;font-size:12px">Account</button>
         <button type="button" class="btn-ghost-icon" id="mobile-theme-toggle" title="Toggle theme" aria-label="Toggle color theme"></button>
       </div>
@@ -80,6 +84,7 @@
   <!-- Classic scripts so app works identically over file:// and http:// -->
   <script defer src="js/config.js"></script>
   <script defer src="js/icons.js"></script>
+  <script defer src="js/guide.js"></script>
   <script defer src="js/supabase.js"></script>
   <script defer src="js/store.js"></script>
   <script defer src="js/coach.js"></script>

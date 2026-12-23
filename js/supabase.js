@@ -261,6 +261,9 @@
     }
     saveSession(null);
     setGuestMode(false);
+    if (window.TabbyStore && typeof window.TabbyStore.clearLocalOnly === 'function') {
+      window.TabbyStore.clearLocalOnly();
+    }
     setSyncStatus('local');
   }
 
@@ -642,6 +645,21 @@
     });
   }
 
+  function clearRemoteWorkspace() {
+    safeBgSync(async () => {
+      const user = getUser();
+      const uid = encodeURIComponent(user.id);
+      await Promise.all([
+        restRequest(`/habits?user_id=eq.${uid}`, { method: 'DELETE' }),
+        restRequest(`/habit_logs?user_id=eq.${uid}`, { method: 'DELETE' }),
+        restRequest(`/day_notes?user_id=eq.${uid}`, { method: 'DELETE' }),
+        restRequest(`/user_challenges?user_id=eq.${uid}`, { method: 'DELETE' }),
+        restRequest(`/coach_events?user_id=eq.${uid}`, { method: 'DELETE' }),
+        restRequest(`/coach_meta?user_id=eq.${uid}`, { method: 'DELETE' })
+      ]);
+    });
+  }
+
   window.TabbySupabase = {
     isConfigured,
     getSession,
@@ -666,6 +684,7 @@
     syncDayNote,
     syncChallenge,
     syncCoachEvent,
-    syncCoachMeta
+    syncCoachMeta,
+    clearRemoteWorkspace
   };
 })();

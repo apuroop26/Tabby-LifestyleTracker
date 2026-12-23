@@ -180,6 +180,7 @@
             <p class="page-subtitle">Visual markers for completed days, missed days, and connected streak runs.</p>
           </div>
           <div class="page-header-actions">
+            <button type="button" class="btn btn-secondary" data-open-guide="calendar">${icon('guide')} Guide</button>
             <select class="select" id="cal-habit-filter" style="width:auto;min-width:190px" aria-label="Filter calendar by habit">
               <option value="all" ${habitFilter === 'all' ? 'selected' : ''}>All Active Habits</option>
               ${activeHabits.map(h => `
@@ -285,8 +286,9 @@
             ` : selSummary.total === 0 ? `
               <div class="empty-state" style="padding:26px 10px">
                 <div class="empty-state-icon">🌿</div>
-                <h3>Rest day</h3>
-                <p>No habits were scheduled for this date.</p>
+                <h3>${activeHabits.length === 0 ? 'No habits added yet' : 'Rest day'}</h3>
+                <p>${activeHabits.length === 0 ? 'Create your first habit to start tracking daily check-ins on the calendar.' : 'No habits were scheduled for this date.'}</p>
+                ${activeHabits.length === 0 ? `<button type="button" class="btn btn-primary btn-sm" data-go="add-habit">${icon('add')} Add Habit</button>` : ''}
               </div>
             ` : `
               <div class="today-list">
@@ -334,6 +336,20 @@
   }
 
   function bindEvents(container, app) {
+    container.querySelectorAll('[data-open-guide]').forEach(btn => {
+      btn.addEventListener('click', () => app.openGuideModal(btn.getAttribute('data-open-guide')));
+    });
+
+    container.querySelectorAll('[data-go]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-go');
+        if (target === 'add-habit' && window.TabbyPages['add-habit']) {
+          window.TabbyPages['add-habit'].resetDraftForEdit(null);
+        }
+        app.navigate(target);
+      });
+    });
+
     const prevBtn = container.querySelector('#cal-prev');
     const nextBtn = container.querySelector('#cal-next');
     const todayBtn = container.querySelector('#cal-today');

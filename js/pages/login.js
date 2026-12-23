@@ -129,7 +129,7 @@
 
               ${!isConfigured ? `
                 <div class="auth-notice" role="note">
-                  <strong>Supabase keys not set yet.</strong> Add <code>SUPABASE_URL</code> &amp; <code>SUPABASE_ANON_KEY</code> in Vercel Environment Variables (or <code>js/config.js</code>) to enable cloud sign-in — or continue below in Guest Demo Mode.
+                  <strong>Supabase keys not set yet.</strong> Add <code>SUPABASE_URL</code> &amp; <code>SUPABASE_ANON_KEY</code> in Vercel Environment Variables (or <code>env-config.json</code>) to enable cloud sign-in — or continue locally in Guest Mode below.
                 </div>
               ` : ''}
 
@@ -187,7 +187,7 @@
               </div>
 
               <button type="button" class="btn btn-secondary auth-guest-btn" id="auth-guest-btn">
-                Continue in Guest Demo Mode
+                Continue as Guest (Saved Locally)
               </button>
             </div>
           </div>
@@ -244,7 +244,7 @@
       btn.addEventListener('click', () => {
         const provider = btn.getAttribute('data-oauth');
         if (!SB || !SB.isConfigured()) {
-          errorMsg = 'Connect Supabase in Vercel Environment Variables (or js/config.js) to use OAuth sign-in, or click "Continue in Guest Demo Mode".';
+          errorMsg = 'Connect Supabase in Vercel Environment Variables (or env-config.json) to use OAuth sign-in, or click "Continue as Guest (Saved Locally)".';
           render(container, app);
           return;
         }
@@ -261,7 +261,7 @@
     if (guestBtn) {
       guestBtn.addEventListener('click', () => {
         if (SB) SB.setGuestMode(true);
-        app.toast('Entered Guest Demo Mode (saved locally)');
+        app.toast('Entered Guest Mode (saved locally)');
         app.navigate('home');
       });
     }
@@ -286,7 +286,7 @@
         }
 
         if (!SB || !SB.isConfigured()) {
-          errorMsg = 'Supabase credentials are not configured yet. Set SUPABASE_URL & SUPABASE_ANON_KEY in Vercel (or js/config.js), or click "Continue in Guest Demo Mode".';
+          errorMsg = 'Supabase credentials are not configured yet. Set SUPABASE_URL & SUPABASE_ANON_KEY in Vercel (or env-config.json), or click "Continue as Guest (Saved Locally)".';
           successMsg = '';
           render(container, app);
           return;

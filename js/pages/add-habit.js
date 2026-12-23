@@ -149,6 +149,7 @@
             <p class="page-subtitle">${editingId ? 'Adjust details, schedule, or difficulty anytime.' : 'Set your habit name, category, frequency, preferred time, and difficulty.'}</p>
           </div>
           <div class="page-header-actions">
+            <button type="button" class="btn btn-secondary" data-open-guide="add-habit">${icon('guide')} Guide</button>
             <button type="button" class="btn btn-secondary" data-go="${editingId ? 'habits' : 'home'}">Cancel</button>
           </div>
         </div>
@@ -452,6 +453,10 @@
         submitAttempted = false;
         app.navigate(btn.getAttribute('data-go'));
       });
+    });
+
+    container.querySelectorAll('[data-open-guide]').forEach(btn => {
+      btn.addEventListener('click', () => app.openGuideModal(btn.getAttribute('data-open-guide')));
     });
 
     // Quick Templates

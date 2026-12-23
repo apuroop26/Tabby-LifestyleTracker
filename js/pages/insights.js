@@ -88,6 +88,7 @@
             <p class="page-subtitle">Spot patterns, tackle challenges, earn animated badges, and export your journey.</p>
           </div>
           <div class="page-header-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-open-guide="insights">${icon('guide')} Guide</button>
             <button type="button" class="btn btn-secondary btn-sm" id="ins-share-card">${icon('spark')} Share PNG Card</button>
             <button type="button" class="btn btn-secondary btn-sm" id="ins-export-infographic">${icon('download')} Export Infographic</button>
             <div class="pill-group" role="tablist" aria-label="Time range">
@@ -504,12 +505,11 @@
           <div class="data-tools-bar">
             <div>
               <div style="font-size:14px;font-weight:650">Data & Backups</div>
-              <div style="font-size:12.5px;color:var(--text-muted)">Everything stays privately in your browser's local storage.</div>
+              <div style="font-size:12.5px;color:var(--text-muted)">${window.TabbySupabase && window.TabbySupabase.isAuthenticated() ? 'Synced with your Supabase account and cached locally.' : 'Everything stays privately in your browser’s local storage.'}</div>
             </div>
             <div class="data-tools-btns">
               <button type="button" class="btn btn-secondary btn-sm" id="ins-export">${icon('download')} Export JSON</button>
               <button type="button" class="btn btn-secondary btn-sm" id="ins-import">${icon('upload')} Import JSON</button>
-              <button type="button" class="btn btn-secondary btn-sm" id="ins-reset-demo">Reset Demo Data</button>
               <button type="button" class="btn btn-danger btn-sm" id="ins-clear-all">Clear All</button>
             </div>
           </div>
@@ -522,6 +522,10 @@
   }
 
   function bindEvents(container, app) {
+    container.querySelectorAll('[data-open-guide]').forEach(btn => {
+      btn.addEventListener('click', () => app.openGuideModal(btn.getAttribute('data-open-guide')));
+    });
+
     container.querySelectorAll('[data-range]').forEach(btn => {
       btn.addEventListener('click', () => {
         rangeDays = Number(btn.getAttribute('data-range'));
@@ -630,21 +634,6 @@
 
     const impBtn = container.querySelector('#ins-import');
     if (impBtn) impBtn.addEventListener('click', () => app.triggerImport());
-
-    const demoBtn = container.querySelector('#ins-reset-demo');
-    if (demoBtn) {
-      demoBtn.addEventListener('click', () => {
-        app.confirmModal({
-          title: 'Reset Demo Data?',
-          message: 'Replace your current habits and logs with Tabby’s sample dataset? Export first if you want to keep a backup.',
-          confirmLabel: 'Load Demo Data',
-          onConfirm: () => {
-            Store.resetDemoData();
-            app.toast('Sample demo data restored!');
-          }
-        });
-      });
-    }
 
     const clearBtn = container.querySelector('#ins-clear-all');
     if (clearBtn) {

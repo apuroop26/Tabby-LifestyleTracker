@@ -74,41 +74,13 @@
     { id: 'bdg_challenger', title: 'Challenge Winner', desc: 'Complete any challenge mode', icon: '🏆', color: '#C28238', reqType: 'challengeWins', req: 1 }
   ];
 
-  function createSeedChallenges() {
-    const Store = window.TabbyStore;
-    const tKey = Store.todayKey();
+  const LEGACY_SEED_COACH_IDS = new Set(['ce_seed_1', 'ce_seed_2']);
+
+  function createEmptyChallenges() {
     return {
-      joined: {
-        // Active 7-day streak challenge started 5 days ago -> shows rich live progress (e.g., 5/7 or 6/7)
-        chl_streak_7: {
-          startedAt: Store.addDays(tKey, -5),
-          completedAt: null
-        },
-        // Pre-completed Weekend Intensive from previous weekend so Challenge Win & Share Card work immediately
-        chl_weekend: {
-          startedAt: Store.addDays(tKey, -10),
-          completedAt: Store.addDays(tKey, -3)
-        },
-        // Active Health 5-day challenge started 3 days ago
-        chl_cat_health: {
-          startedAt: Store.addDays(tKey, -3),
-          completedAt: null
-        }
-      },
-      coachEvents: [
-        {
-          id: 'ce_seed_1',
-          dateKey: Store.addDays(tKey, -16),
-          title: 'Coach Recovery Moment',
-          detail: 'Bounced back after Dec 6 rest day and started an unbroken streak run.'
-        },
-        {
-          id: 'ce_seed_2',
-          dateKey: Store.addDays(tKey, -8),
-          title: 'Morning Anchor Recognized',
-          detail: 'Coach flagged Morning Walk (100% consistency) as your strongest anchor habit.'
-        }
-      ]
+      joined: {},
+      coachEvents: [],
+      version: 2
     };
   }
 
@@ -118,32 +90,44 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.joined) {
-          return {
-            joined: parsed.joined,
-            coachEvents: Array.isArray(parsed.coachEvents) ? parsed.coachEvents : []
+          if (parsed.version === 2) {
+            return {
+              joined: parsed.joined,
+              coachEvents: Array.isArray(parsed.coachEvents) ? parsed.coachEvents : [],
+              version: 2
+            };
+          }
+          // Migrate pre-v2 state: remove seeded demo challenges/events when workspace has no habits
+          const hasUserHabits = window.TabbyStore && window.TabbyStore.getHabits(true).length > 0;
+          const cleanedEvents = (Array.isArray(parsed.coachEvents) ? parsed.coachEvents : [])
+            .filter(ev => ev && !LEGACY_SEED_COACH_IDS.has(ev.id));
+          const migrated = {
+            joined: hasUserHabits ? parsed.joined : {},
+            coachEvents: cleanedEvents,
+            version: 2
           };
+          saveState(migrated);
+          return migrated;
         }
       }
     } catch (e) {}
-    const seed = createSeedChallenges();
-    saveState(seed);
-    return seed;
+    const fresh = createEmptyChallenges();
+    saveState(fresh);
+    return fresh;
   }
 
   function saveState(next) {
     try {
-      localStorage.setItem(CHALLENGES_KEY, JSON.stringify(next));
+      localStorage.setItem(CHALLENGES_KEY, JSON.stringify({
+        joined: (next && next.joined) || {},
+        coachEvents: Array.isArray(next && next.coachEvents) ? next.coachEvents : [],
+        version: 2
+      }));
     } catch (e) {}
   }
 
-  function resetChallenges() {
-    const seed = createSeedChallenges();
-    saveState(seed);
-    return seed;
-  }
-
   function clearChallenges() {
-    const empty = { joined: {}, coachEvents: [] };
+    const empty = createEmptyChallenges();
     saveState(empty);
     return empty;
   }
@@ -254,6 +238,7 @@
     if (joined && completed && !joinInfo.completedAt && st) {
       joinInfo.completedAt = lastQualifyingDate || tKey;
       saveState(st);
+      if (window.TabbySupabase) window.TabbySupabase.syncChallenge(def.id, joinInfo);
     }
 
     const pct = Math.min(100, Math.round((progress / target) * 100));
@@ -327,7 +312,9 @@
       icon: '🌱',
       color: '#4B9B7E',
       title: 'Day One — Habit Journey Started',
-      detail: `Created your workspace with ${allHabits.length} habit${allHabits.length === 1 ? '' : 's'} tracked from ${Store.formatShortDate(dayOne)}.`
+      detail: allHabits.length === 0
+        ? 'Your Tabby workspace is ready — add your first habit to start building milestones.'
+        : `Tracking ${allHabits.length} habit${allHabits.length === 1 ? '' : 's'} starting ${Store.formatShortDate(dayOne)}.`
     });
 
     // 2. Habit additions after Day One
@@ -511,7 +498,6 @@
     getAchievements,
     buildTimeline,
     recordCoachMoment,
-    resetChallenges,
     clearChallenges,
     replaceFromSync,
     exportRawState

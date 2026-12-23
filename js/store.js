@@ -142,248 +142,22 @@
     }
   }
 
-  /* -------------------- Deterministic Seed Data -------------------- */
+  /* -------------------- Clean Initial State & Legacy Seed Cleanup -------------------- */
 
-  function createSeedState() {
-    const tKey = todayKey();
-    const startKey = addDays(tKey, -55);
+  const LEGACY_SEED_HABIT_IDS = new Set([
+    'hab_hydrate', 'hab_walk', 'hab_meditate', 'hab_deepwork',
+    'hab_read', 'hab_sketch', 'hab_stretch', 'hab_nophone'
+  ]);
 
-    const habits = [
-      {
-        id: 'hab_hydrate',
-        name: 'Drink Water',
-        description: 'Hit 8 glasses of water spread across the day.',
-        icon: '💧',
-        category: 'health',
-        color: '#5388C4',
-        type: 'count',
-        target: 8,
-        unit: 'glasses',
-        step: 1,
-        frequency: 'daily',
-        customDays: [0, 1, 2, 3, 4, 5, 6],
-        timeOfDay: 'anytime',
-        difficulty: 'easy',
-        reminderTime: '10:00',
-        createdAt: startKey,
-        archived: false
-      },
-      {
-        id: 'hab_walk',
-        name: 'Morning Walk',
-        description: 'Get outside for 20 minutes of daylight and movement.',
-        icon: '🚶',
-        category: 'health',
-        color: '#4B9B7E',
-        type: 'check',
-        target: 1,
-        unit: 'done',
-        step: 1,
-        frequency: 'daily',
-        customDays: [0, 1, 2, 3, 4, 5, 6],
-        timeOfDay: 'morning',
-        difficulty: 'easy',
-        reminderTime: '08:00',
-        createdAt: startKey,
-        archived: false
-      },
-      {
-        id: 'hab_meditate',
-        name: 'Mindful Breathing',
-        description: 'Ten calm minutes to reset focus before opening inbox.',
-        icon: '🧘',
-        category: 'mindfulness',
-        color: '#6D68B8',
-        type: 'count',
-        target: 10,
-        unit: 'min',
-        step: 5,
-        frequency: 'daily',
-        customDays: [0, 1, 2, 3, 4, 5, 6],
-        timeOfDay: 'morning',
-        difficulty: 'medium',
-        reminderTime: '07:30',
-        createdAt: startKey,
-        archived: false
-      },
-      {
-        id: 'hab_deepwork',
-        name: 'Deep Work Sprints',
-        description: 'Complete two 45-minute distraction-free work blocks.',
-        icon: '🎯',
-        category: 'productivity',
-        color: '#C98A4B',
-        type: 'count',
-        target: 2,
-        unit: 'sprints',
-        step: 1,
-        frequency: 'weekdays',
-        customDays: [1, 2, 3, 4, 5],
-        timeOfDay: 'afternoon',
-        difficulty: 'hard',
-        reminderTime: '13:30',
-        createdAt: startKey,
-        archived: false
-      },
-      {
-        id: 'hab_read',
-        name: 'Read Pages',
-        description: 'Read a book for at least 25 pages in the evening.',
-        icon: '📚',
-        category: 'learning',
-        color: '#5B6AD0',
-        type: 'count',
-        target: 25,
-        unit: 'pages',
-        step: 5,
-        frequency: 'daily',
-        customDays: [0, 1, 2, 3, 4, 5, 6],
-        timeOfDay: 'evening',
-        difficulty: 'medium',
-        reminderTime: '21:00',
-        createdAt: startKey,
-        archived: false
-      },
-      {
-        id: 'hab_sketch',
-        name: 'Sketch or Journal',
-        description: 'Quick creative doodle, note, or reflection entry.',
-        icon: '🎨',
-        category: 'creativity',
-        color: '#BF6B84',
-        type: 'check',
-        target: 1,
-        unit: 'done',
-        step: 1,
-        frequency: 'custom',
-        customDays: [0, 2, 4, 6],
-        timeOfDay: 'evening',
-        difficulty: 'easy',
-        reminderTime: '20:00',
-        createdAt: startKey,
-        archived: false
-      },
-      {
-        id: 'hab_stretch',
-        name: 'Posture Stretch',
-        description: '5-minute neck, shoulder, and hip mobility reset.',
-        icon: '🫁',
-        category: 'health',
-        color: '#4E9494',
-        type: 'check',
-        target: 1,
-        unit: 'done',
-        step: 1,
-        frequency: 'weekdays',
-        customDays: [1, 2, 3, 4, 5],
-        timeOfDay: 'afternoon',
-        difficulty: 'easy',
-        reminderTime: '15:30',
-        createdAt: startKey,
-        archived: false
-      },
-      {
-        id: 'hab_nophone',
-        name: 'Screen-Free Bedtime',
-        description: 'Leave phone charging outside arm’s reach 30 min pre-sleep.',
-        icon: '📵',
-        category: 'lifestyle',
-        color: '#72806E',
-        type: 'check',
-        target: 1,
-        unit: 'done',
-        step: 1,
-        frequency: 'daily',
-        customDays: [0, 1, 2, 3, 4, 5, 6],
-        timeOfDay: 'evening',
-        difficulty: 'hard',
-        reminderTime: '22:15',
-        createdAt: startKey,
-        archived: false
-      }
-    ];
+  const LEGACY_SEED_NOTES = new Set([
+    'Travel day — took a full rest and reset.',
+    'Solid energy all day. Evening walk helped unwind.',
+    'Focused morning sprint — zero notifications until noon.',
+    'Off to a calm start — keep momentum through the afternoon!'
+  ]);
 
-    // Pseudo-random seeded generator so demo data looks organic & consistent
-    let seed = 4207;
-    function rand() {
-      seed = (seed * 16807) % 2147483647;
-      return (seed - 1) / 2147483646;
-    }
-
-    const baseOdds = {
-      hab_hydrate: 0.86,
-      hab_walk: 0.84,
-      hab_meditate: 0.78,
-      hab_deepwork: 0.82,
-      hab_read: 0.72,
-      hab_sketch: 0.74,
-      hab_stretch: 0.77,
-      hab_nophone: 0.65
-    };
-
-    const logs = {};
-    const dayNotes = {};
-
-    for (let offset = -50; offset <= -1; offset++) {
-      const dk = addDays(tKey, offset);
-      const dow = parseDateKey(dk).getDay();
-      // Slightly higher consistency mid-week, softer on Sundays
-      const dayBoost = dow === 2 || dow === 3 ? 0.08 : (dow === 0 ? -0.1 : 0);
-      // Slight upward trend over recent weeks
-      const recencyBoost = offset > -14 ? 0.09 : 0;
-
-      logs[dk] = {};
-      if (offset === -17 || offset === -31) {
-        if (offset === -17) dayNotes[dk] = 'Travel day — took a full rest and reset.';
-        continue;
-      }
-      for (const h of habits) {
-        if (!isHabitScheduledOn(h, dk)) continue;
-        // Ensure nice current streaks for the top habits in the last 6-15 days
-        const forceStreak =
-          (h.id === 'hab_walk' && offset >= -15) ||
-          (h.id === 'hab_hydrate' && offset >= -12) ||
-          (h.id === 'hab_meditate' && offset >= -7) ||
-          (h.id === 'hab_deepwork' && offset >= -8);
-
-        // Give Screen-Free Bedtime & Sketch or Journal realistic recent friction so Adaptive Coach surfaces recovery guidance
-        const forceStruggle =
-          (h.id === 'hab_nophone' && offset >= -10 && offset !== -5 && offset !== -9) ||
-          (h.id === 'hab_sketch' && offset >= -10 && offset !== -4);
-
-        const chance = Math.min(0.95, Math.max(0.2, (baseOdds[h.id] || 0.75) + dayBoost + recencyBoost));
-        const done = forceStruggle ? false : (forceStreak || rand() < chance);
-        if (done) {
-          logs[dk][h.id] = {
-            value: h.target,
-            completed: true,
-            updatedAt: `${dk}T18:00:00`
-          };
-        } else if (h.type === 'count' && rand() < 0.55) {
-          const partial = Math.max(h.step, Math.round((h.target * (0.3 + rand() * 0.4)) / h.step) * h.step);
-          if (partial < h.target) {
-            logs[dk][h.id] = {
-              value: partial,
-              completed: false,
-              updatedAt: `${dk}T19:30:00`
-            };
-          }
-        }
-      }
-      if (offset === -1) dayNotes[dk] = 'Solid energy all day. Evening walk helped unwind.';
-      if (offset === -4) dayNotes[dk] = 'Focused morning sprint — zero notifications until noon.';
-    }
-
-    // Seed partial progress for today so dashboard immediately looks alive & interactive
-    logs[tKey] = {
-      hab_walk: { value: 1, completed: true, updatedAt: `${tKey}T08:25:00` },
-      hab_meditate: { value: 10, completed: true, updatedAt: `${tKey}T07:45:00` },
-      hab_hydrate: { value: 5, completed: false, updatedAt: `${tKey}T11:20:00` },
-      hab_deepwork: { value: 1, completed: false, updatedAt: `${tKey}T10:30:00` }
-    };
-    dayNotes[tKey] = 'Off to a calm start — keep momentum through the afternoon!';
-
-    return { habits, logs, dayNotes, version: 1 };
+  function createEmptyState() {
+    return { habits: [], logs: {}, dayNotes: {}, version: 2 };
   }
 
   /* -------------------- State Management -------------------- */
@@ -404,20 +178,50 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.habits) && parsed.logs) {
-          return {
-            habits: parsed.habits.map(normalizeHabit),
-            logs: parsed.logs,
-            dayNotes: parsed.dayNotes || {},
-            version: 1
+          if (parsed.version === 2) {
+            return {
+              habits: parsed.habits.map(normalizeHabit),
+              logs: parsed.logs,
+              dayNotes: parsed.dayNotes || {},
+              version: 2
+            };
+          }
+          // Migrate legacy v1 localStorage: remove seeded default habits while keeping any user-created habits
+          const customHabits = parsed.habits
+            .filter(h => h && !LEGACY_SEED_HABIT_IDS.has(h.id))
+            .map(normalizeHabit);
+          const keepIds = new Set(customHabits.map(h => h.id));
+          const cleanedLogs = {};
+          Object.keys(parsed.logs || {}).forEach(dk => {
+            const day = parsed.logs[dk];
+            if (!day) return;
+            const filteredDay = {};
+            Object.keys(day).forEach(hid => {
+              if (keepIds.has(hid)) filteredDay[hid] = day[hid];
+            });
+            if (Object.keys(filteredDay).length > 0) cleanedLogs[dk] = filteredDay;
+          });
+          const cleanedNotes = {};
+          Object.keys(parsed.dayNotes || {}).forEach(dk => {
+            const txt = parsed.dayNotes[dk];
+            if (txt && !LEGACY_SEED_NOTES.has(txt)) cleanedNotes[dk] = txt;
+          });
+          const migrated = {
+            habits: customHabits,
+            logs: cleanedLogs,
+            dayNotes: cleanedNotes,
+            version: 2
           };
+          saveStateRaw(migrated);
+          return migrated;
         }
       }
     } catch (e) {
       console.warn('Could not load Tabby state:', e);
     }
-    const seed = createSeedState();
-    saveStateRaw(seed);
-    return seed;
+    const fresh = createEmptyState();
+    saveStateRaw(fresh);
+    return fresh;
   }
 
   function saveStateRaw(next) {
@@ -622,26 +426,26 @@
     return true;
   }
 
-  function resetDemoData() {
-    state = createSeedState();
-    if (window.TabbyCoach && typeof window.TabbyCoach.resetMeta === 'function') {
-      window.TabbyCoach.resetMeta();
-    }
-    if (window.TabbyChallenges && typeof window.TabbyChallenges.resetChallenges === 'function') {
-      window.TabbyChallenges.resetChallenges();
-    }
-    commit();
-  }
-
-  function clearAllData() {
-    state = { habits: [], logs: {}, dayNotes: {}, version: 1 };
+  function resetLocalData(skipNotify) {
+    state = createEmptyState();
     if (window.TabbyCoach && typeof window.TabbyCoach.resetMeta === 'function') {
       window.TabbyCoach.resetMeta();
     }
     if (window.TabbyChallenges && typeof window.TabbyChallenges.clearChallenges === 'function') {
       window.TabbyChallenges.clearChallenges();
     }
-    commit();
+    commit(Boolean(skipNotify));
+  }
+
+  function clearLocalOnly() {
+    resetLocalData(true);
+  }
+
+  function clearAllData() {
+    resetLocalData(false);
+    if (window.TabbySupabase && typeof window.TabbySupabase.clearRemoteWorkspace === 'function') {
+      window.TabbySupabase.clearRemoteWorkspace();
+    }
   }
 
   function replaceStateFromSync(nextState) {
@@ -650,7 +454,7 @@
       habits: Array.isArray(nextState.habits) ? nextState.habits.map(normalizeHabit) : [],
       logs: nextState.logs || {},
       dayNotes: nextState.dayNotes || {},
-      version: 1
+      version: 2
     };
     commit();
   }
@@ -668,7 +472,7 @@
       habits: parsed.habits.map(normalizeHabit),
       logs: parsed.logs,
       dayNotes: parsed.dayNotes || {},
-      version: 1
+      version: 2
     };
     commit();
   }
@@ -1033,7 +837,7 @@
     updateHabit,
     toggleArchiveHabit,
     deleteHabit,
-    resetDemoData,
+    clearLocalOnly,
     clearAllData,
     replaceStateFromSync,
     exportJSON,

@@ -80,12 +80,16 @@
     const activeChallenge = allChallenges.find(c => c.joined && !c.completed) || allChallenges.find(c => c.completed) || allChallenges[0] || null;
     const unlockedBadges = Challenges ? Challenges.getAchievements().filter(b => b.unlocked) : [];
 
+    const activeHabitsCount = Store.getHabits(false).length;
+    const Guide = window.TabbyGuide;
     const remainingCount = Math.max(0, todaySummary.total - todaySummary.done);
-    const subtitle = todaySummary.total === 0
-      ? 'No habits scheduled today. Add one to start building momentum.'
-      : remainingCount === 0
-        ? 'Every habit for today is complete. Amazing consistency!'
-        : `${todaySummary.done} of ${todaySummary.total} completed today · ${remainingCount} remaining`;
+    const subtitle = activeHabitsCount === 0
+      ? 'Start fresh — add your first habit to begin tracking streaks.'
+      : todaySummary.total === 0
+        ? `Rest day today · ${activeHabitsCount} active habit${activeHabitsCount === 1 ? '' : 's'} scheduled on other days.`
+        : remainingCount === 0
+          ? 'Every habit for today is complete. Amazing consistency!'
+          : `${todaySummary.done} of ${todaySummary.total} completed today · ${remainingCount} remaining`;
 
     container.innerHTML = `
       <div class="page-enter">
@@ -96,6 +100,7 @@
             <p class="page-subtitle">${escapeHtml(subtitle)}</p>
           </div>
           <div class="page-header-actions">
+            <button type="button" class="btn btn-secondary" data-open-guide="home">${icon('guide')} Guide</button>
             <button type="button" class="btn btn-secondary" data-go="calendar">${icon('calendar')} Calendar</button>
             <button type="button" class="btn btn-primary" data-go="add-habit">${icon('add')} Add Habit</button>
           </div>
@@ -161,7 +166,10 @@
                 ${selectedQuickHabit ? `<span class="meta-pill tabular">Today: ${selectedQuickLog.value}/${selectedQuickHabit.target} ${escapeHtml(selectedQuickHabit.type === 'count' ? selectedQuickHabit.unit : 'done')}</span>` : ''}
               </div>
               ${scheduledToday.length === 0 ? `
-                <p style="margin:0;color:var(--text-secondary);font-size:13px">Add your first habit to unlock one-tap quick logging.</p>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                  <p style="margin:0;color:var(--text-secondary);font-size:13px">${activeHabitsCount === 0 ? 'Add your first habit to unlock one-tap quick logging.' : 'Nothing scheduled for today — switch to Habits to log or review other days.'}</p>
+                  ${activeHabitsCount === 0 ? `<button type="button" class="btn btn-primary btn-sm" data-go="add-habit">${icon('add')} Add First Habit</button>` : `<button type="button" class="btn btn-secondary btn-sm" data-go="habits">View Habits</button>`}
+                </div>
               ` : `
                 <form class="quick-log-form" id="quick-log-form">
                   <select class="select" id="quick-habit-select" aria-label="Choose habit to log">
@@ -228,28 +236,45 @@
             <section class="card" aria-label="Today's habits">
               <div class="card-header">
                 <h2 class="card-title">${icon('habits')} Today's Habits</h2>
-                <div class="pill-group" role="tablist" aria-label="Filter by completion status">
-                  ${['all', 'pending', 'done'].map(s => `
-                    <button type="button" class="pill-btn ${statusFilter === s ? 'active' : ''}" data-status-filter="${s}">
-                      ${s === 'all' ? 'All' : s === 'pending' ? 'To Do' : 'Done'}
-                    </button>
+                ${scheduledToday.length > 0 ? `
+                  <div class="pill-group" role="tablist" aria-label="Filter by completion status">
+                    ${['all', 'pending', 'done'].map(s => `
+                      <button type="button" class="pill-btn ${statusFilter === s ? 'active' : ''}" data-status-filter="${s}">
+                        ${s === 'all' ? 'All' : s === 'pending' ? 'To Do' : 'Done'}
+                      </button>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+
+              ${scheduledToday.length > 0 ? `
+                <div class="chip-scroll" style="margin-bottom:14px">
+                  <button type="button" class="cat-chip ${todFilter === 'all' ? 'active' : ''}" data-tod-filter="all">All Day</button>
+                  ${Store.TIME_OF_DAY.map(t => `
+                    <button type="button" class="cat-chip ${todFilter === t.id ? 'active' : ''}" data-tod-filter="${t.id}">${t.icon} ${t.label}</button>
                   `).join('')}
                 </div>
-              </div>
+              ` : ''}
 
-              <div class="chip-scroll" style="margin-bottom:14px">
-                <button type="button" class="cat-chip ${todFilter === 'all' ? 'active' : ''}" data-tod-filter="all">All Day</button>
-                ${Store.TIME_OF_DAY.map(t => `
-                  <button type="button" class="cat-chip ${todFilter === t.id ? 'active' : ''}" data-tod-filter="${t.id}">${t.icon} ${t.label}</button>
-                `).join('')}
-              </div>
-
-              ${scheduledToday.length === 0 ? `
+              ${activeHabitsCount === 0 ? `
                 <div class="empty-state">
                   <div class="empty-state-icon">🐾</div>
-                  <h3>A fresh slate for today</h3>
-                  <p>You don't have any habits scheduled for today yet. Create one in seconds!</p>
-                  <button type="button" class="btn btn-primary" data-go="add-habit">${icon('add')} Create First Habit</button>
+                  <h3>Welcome to Tabby — start your first habit</h3>
+                  <p>No default habits are pre-loaded. Add a custom habit with your own schedule, category, time of day, and difficulty.</p>
+                  <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+                    <button type="button" class="btn btn-primary" data-go="add-habit">${icon('add')} Create First Habit</button>
+                    <button type="button" class="btn btn-secondary" data-open-guide="home">${icon('guide')} 7-Card Guide</button>
+                  </div>
+                </div>
+              ` : scheduledToday.length === 0 ? `
+                <div class="empty-state">
+                  <div class="empty-state-icon">🌿</div>
+                  <h3>Rest day — nothing scheduled today</h3>
+                  <p>You have ${activeHabitsCount} active habit${activeHabitsCount === 1 ? '' : 's'} scheduled on other days of the week.</p>
+                  <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+                    <button type="button" class="btn btn-secondary" data-go="habits">Manage Habits</button>
+                    <button type="button" class="btn btn-primary" data-go="add-habit">${icon('add')} Add Habit</button>
+                  </div>
                 </div>
               ` : filteredHabits.length === 0 ? `
                 <div class="empty-state" style="padding:26px 12px">
@@ -406,10 +431,13 @@
             </section>
           </div>
         </div>
+
+        ${Guide ? Guide.renderHomeSection(activeHabitsCount === 0) : ''}
       </div>
     `;
 
     bindEvents(container, app, tKey, selectedQuickHabit);
+    if (Guide) Guide.bindHomeSection(container, app, () => render(container, app));
   }
 
   function renderHabitRow(habit, dateKey, coachRec) {
@@ -467,7 +495,17 @@
 
   function bindEvents(container, app, tKey, selectedQuickHabit) {
     container.querySelectorAll('[data-go]').forEach(btn => {
-      btn.addEventListener('click', () => app.navigate(btn.getAttribute('data-go')));
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-go');
+        if (target === 'add-habit' && window.TabbyPages['add-habit']) {
+          window.TabbyPages['add-habit'].resetDraftForEdit(null);
+        }
+        app.navigate(target);
+      });
+    });
+
+    container.querySelectorAll('[data-open-guide]').forEach(btn => {
+      btn.addEventListener('click', () => app.openGuideModal(btn.getAttribute('data-open-guide')));
     });
 
     container.querySelectorAll('[data-open-date]').forEach(btn => {

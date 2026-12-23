@@ -36,9 +36,13 @@
     const b1 = document.getElementById('brand-logo');
     const b2 = document.getElementById('mobile-brand-logo');
     const expIcon = document.getElementById('export-icon');
+    const guideIcon = document.getElementById('guide-icon');
+    const mobGuideBtn = document.getElementById('mobile-guide-btn');
     if (b1) b1.innerHTML = icon('brand');
     if (b2) b2.innerHTML = icon('brand');
     if (expIcon) expIcon.innerHTML = icon('download');
+    if (guideIcon) guideIcon.innerHTML = icon('guide');
+    if (mobGuideBtn) mobGuideBtn.innerHTML = icon('guide');
     updateThemeButtons();
   }
 
@@ -100,7 +104,7 @@
         <div class="sidebar-account-card">
           <div class="account-avatar guest">G</div>
           <div class="account-meta">
-            <div class="account-name">Guest Demo</div>
+            <div class="account-name">Guest Mode</div>
             <div class="account-status"><span class="sync-dot"></span>Saved locally</div>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-go-login" style="height:28px;padding:0 9px;font-size:11.5px">Sign In</button>
@@ -435,12 +439,19 @@
     }
   }
 
+  function openGuideModal(focusRoute) {
+    if (window.TabbyGuide && typeof window.TabbyGuide.openModal === 'function') {
+      window.TabbyGuide.openModal(appApi, focusRoute || currentRoute);
+    }
+  }
+
   const appApi = {
     navigate,
     openEditHabit,
     openCalendarDate,
     openShareModal,
     openInfographicModal,
+    openGuideModal,
     toggleTheme,
     toast,
     confirmModal,
@@ -495,6 +506,12 @@
 
     const expQuick = document.getElementById('btn-export-quick');
     if (expQuick) expQuick.addEventListener('click', exportData);
+
+    const howToUseBtn = document.getElementById('btn-how-to-use');
+    if (howToUseBtn) howToUseBtn.addEventListener('click', () => openGuideModal(currentRoute));
+
+    const mobGuideBtn = document.getElementById('mobile-guide-btn');
+    if (mobGuideBtn) mobGuideBtn.addEventListener('click', () => openGuideModal(currentRoute));
 
     // Brand clicks go home
     document.querySelectorAll('.brand').forEach(b => {
